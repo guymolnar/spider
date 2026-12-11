@@ -14,7 +14,15 @@ add_executable(spider
     src/main.cpp
     src/NfqCapture.cpp
     src/PcapCapture.cpp
-    src/Parserhow.cpp
+    src/Parser.cpp
+    src/PacketCounter.cpp
+    src/StateManager.cpp
+    src/IcmpFloodDetector.cpp
+    src/Engine.cpp
+    src/Responder.cpp
+    src/Logger.cpp
+    src/PacketSender.cpp
+    src/ArpSpoofingDetector.cpp
 )
 
 target_include_directories(spider PRIVATE include)
