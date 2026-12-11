@@ -17,6 +17,6 @@ private:
     void decideExpired(std::chrono::steady_clock::time_point now);
     std::unordered_map<uint32_t, ArpEntry>& _table;     // owned by the state manager
     PacketSender& _sender;
-    Logger& _logger;
     Responder& _responder;
+    Logger& _logger;
 };
