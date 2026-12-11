@@ -1,6 +1,6 @@
 #include <cstdint>
 #include <cerrno>
-#include <cstdio>
+#include <cstring>
 #include <arpa/inet.h>
 #include <sys/socket.h>
 
@@ -10,10 +10,13 @@
 
 #include <stdexcept>
 #include "NfqCapture.hpp"
+#include "Engine.hpp"
+#include "Logger.hpp"
 
 
-static int onPacket(nfq_q_handle* qh, nfgenmsg*, nfq_data* nfa, void*)
+static int onPacket(nfq_q_handle* qh, nfgenmsg*, nfq_data* nfa, void* user)
 {
+    auto* engine = static_cast<Engine*>(user);
     nfqnl_msg_packet_hdr* ph = nfq_get_msg_packet_hdr(nfa);
     if (!ph)
     {
@@ -24,20 +27,25 @@ static int onPacket(nfq_q_handle* qh, nfgenmsg*, nfq_data* nfa, void*)
     unsigned char* data;
     int len = nfq_get_payload(nfa, &data);
 
-    std::printf("[nfq] id=%u len=%d proto=0x%04x\n", id, len, ntohs(ph->hw_protocol));
+    uint32_t verdict = NF_ACCEPT;
+    if (len > 0 && engine->process(data, static_cast<size_t>(len), Source::Inline) == Verdict::DROP)
+    {
+        verdict = NF_DROP;
+    }
 
-    return nfq_set_verdict(qh, id, NF_ACCEPT, 0, nullptr);
+    return nfq_set_verdict(qh, id, verdict, 0, nullptr);
 }
 
 
-NfqCapture::NfqCapture(int queueNum)
+NfqCapture::NfqCapture(int queueNum, Engine& engine, Logger& logger)
+    : _logger(logger)
 {
     _handle = nfq_open();
     if (!_handle)
     {
         throw std::runtime_error("nfq_open failed (are you root?)");
     }
-    _queueHandle = nfq_create_queue(_handle, queueNum, &onPacket, nullptr);
+    _queueHandle = nfq_create_queue(_handle, queueNum, &onPacket, &engine);
     if (!_queueHandle)
     {
         nfq_close(_handle);
@@ -49,6 +57,26 @@ NfqCapture::NfqCapture(int queueNum)
         nfq_destroy_queue(_queueHandle);
         nfq_close(_handle);
         throw std::runtime_error("nfq_set_mode failed");
+    }
+    if(nfq_set_queue_maxlen(_queueHandle, 4096) < 0)
+    {
+        nfq_destroy_queue(_queueHandle);
+        nfq_close(_handle);
+        throw std::runtime_error("nfq_set_queue_maxlen failed");
+    }
+    if(nfq_set_queue_flags(_queueHandle, NFQA_CFG_F_FAIL_OPEN, 1) < 0)
+    {
+        nfq_destroy_queue(_queueHandle);
+        nfq_close(_handle);
+        throw std::runtime_error("nfq_set_queue_flags failed");
+    }
+    const unsigned int wantedBuf = 4096 * 1024; // 4MB socket receive buffer
+    unsigned int gotBuf = nfnl_rcvbufsiz(nfq_nfnlh(_handle), wantedBuf);
+    _logger.log("nfq: queue=" + std::to_string(queueNum) + " maxlen=4096 rcvbuf=" + std::to_string(gotBuf) +
+                " bytes (requested " + std::to_string(wantedBuf) + ")");
+    if (gotBuf < wantedBuf)
+    {
+        _logger.log("nfq: WARNING socket buffer smaller than requested");
     }
 }
 
@@ -80,12 +108,12 @@ void NfqCapture::run()
         }
         if (errno == ENOBUFS) //checking for overflow
         {
-            std::fprintf(stderr, "[nfq] queue overflow, packets lost\n");
+            _logger.log("nfq: WARNING netlink receive buffer overflow, some packets were not delivered to spider");
             continue;
         }
         else
         {
-            std::perror("recv");
+            _logger.log(std::string("nfq: recv failed, capture stopped: ") + std::strerror(errno));
             break;
         }
     }
