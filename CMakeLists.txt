@@ -23,6 +23,8 @@ add_executable(spider
     src/Logger.cpp
     src/PacketSender.cpp
     src/ArpSpoofingDetector.cpp
+    src/ConfigParser.cpp
+    src/ConfigLoader.cpp
 )
 
 target_include_directories(spider PRIVATE include)

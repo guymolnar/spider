@@ -1,0 +1,43 @@
+#pragma once
+
+#include <arpa/inet.h>
+#include <chrono>
+#include <cstdint>
+#include <string>
+
+/*
+    The layout of spider.conf as typed values, one struct per [section].
+    ConfigParser only gives text, ConfigLoader fills these structs from it.
+    Every field has a default equal to what spider used before the config file,
+    so a key missing from the file keeps today's behaviour.
+*/
+
+struct GeneralConfig
+{
+    std::string lanInterface = "eth0";
+    uint32_t routerIp = inet_addr("10.0.1.254");   // network order, like Engine expects
+    std::string logFile = "/var/log/spider.log";
+    uint16_t queueNum = 0;
+};
+
+struct IcmpFloodConfig
+{
+    bool enabled = true;
+    uint32_t threshold = 100;                      // echo requests per source per window
+    std::chrono::milliseconds window{1000};
+};
+
+struct ArpSpoofingConfig
+{
+    bool enabled = true;
+    std::chrono::milliseconds probeTimeout{1000};        // how long we collect answers to our probe
+    std::chrono::milliseconds alertCooldown{5000};       // at most one alert per ip in this time
+    std::chrono::milliseconds correctionInterval{1000};  // at most one corrective arp per ip in this time
+};
+
+struct Config
+{
+    GeneralConfig general;
+    IcmpFloodConfig icmpFlood;
+    ArpSpoofingConfig arpSpoofing;
+};
