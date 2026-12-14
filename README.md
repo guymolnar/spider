@@ -12,12 +12,13 @@ Work in progress. Not ready for real networks.
 - Both paths parse into one packet struct and go through the same detection engine
 - Per-source sliding-window rate counters, with idle sources cleaned up in the background
 - Pluggable detectors: each attack is one class implementing `Detector`, registered in `Engine`
+- One config file (`spider.conf`) for interfaces, thresholds and timings, checked at startup
 Detectors:
  
 | Attack | Path | Status |
 |---|---|---|
 | ICMP flood | inline (DROP) and mirrored (alert) | done |
-| ARP spoofing | mirrored, corrective ARP | sprint 2 |
+| ARP spoofing | mirrored, corrective ARP | done |
 | SYN flood, UDP flood | inline | sprint 3 |
 | DHCP starvation | mirrored | sprint 3 |
 | Port scan, DNS spoofing, TCP RST injection | inline and mirrored | sprint 4 |
@@ -46,11 +47,16 @@ Set up LAN mirroring before starting spider. LAN hosts talk to each other direct
 sudo ./mirror.sh
 ```
  
-Start spider on the router's LAN interface, the one holding `10.0.1.254`. Docker doesn't guarantee whether that is `eth0` or `eth1`, so look it up first:
+spider reads its settings from `spider.conf`. `lan_interface` must be the router's LAN interface, the one holding `10.0.1.254`. Docker doesn't guarantee whether that is `eth0` or `eth1`, so look it up and fix the file if needed:
  
 ```bash
 docker compose exec router ip -o -4 addr show
-docker compose exec router ./spider <lan-interface>
+```
+ 
+The repo is mounted at `/spider` inside the router, so start spider with:
+ 
+```bash
+docker compose exec router ./spider /spider/spider.conf
 ```
  
 From another terminal:
@@ -74,10 +80,48 @@ Veth names change whenever containers are recreated, so rerun it after every `do
 ```bash
 cmake -S . -B build && cmake --build build
 sudo iptables -I FORWARD -j NFQUEUE --queue-num 0 --queue-bypass
-sudo ./build/spider <lan-interface>
+sudo ./build/spider spider.conf
 ```
  
-`<lan-interface>` is where spider captures mirrored traffic. Its libpcap filter ignores frames to or from that interface's own MAC address, so traffic that crosses the router is counted once, by NFQUEUE. The queue number (0) is hardcoded until the config file lands in sprint 3.
+`lan_interface` is where spider captures mirrored traffic. Its libpcap filter ignores frames to or from that interface's own MAC address, so traffic that crosses the router is counted once, by NFQUEUE. `queue_num` in the config must match the `--queue-num` in the iptables rule.
+ 
+## Configuration
+ 
+spider takes one argument, the path to its config file. The file is INI style: `[section]` headers, `key = value` lines, and `#` comments.
+ 
+```ini
+[general]
+lan_interface = eth0
+router_ip     = 10.0.1.254
+log_file      = /var/log/spider.log
+queue_num     = 0
+ 
+[icmp_flood]
+enabled   = true
+threshold = 100        # packets per source per window
+window_ms = 1000
+ 
+[arp_spoofing]
+enabled                = true
+probe_timeout_ms       = 1000
+alert_cooldown_ms      = 5000
+correction_interval_ms = 1000
+```
+ 
+| Section | Key | Meaning |
+|---|---|---|
+| general | `lan_interface` | interface for libpcap capture and ARP responses |
+| general | `router_ip` | the router's LAN address, trusted by the ARP detector without a probe |
+| general | `log_file` | where alerts and status lines are written |
+| general | `queue_num` | NFQUEUE number, must match the iptables rule |
+| icmp_flood | `threshold`, `window_ms` | more than `threshold` ICMP packets from one source within the window is a flood |
+| arp_spoofing | `probe_timeout_ms` | how long answers to a probe for a new IP are collected before deciding |
+| arp_spoofing | `alert_cooldown_ms` | at most one spoofing alert per IP in this time |
+| arp_spoofing | `correction_interval_ms` | at most one corrective ARP per IP in this time |
+ 
+Every detector section has `enabled`. A disabled detector is never registered, so it costs nothing per packet.
+ 
+Any key missing from the file keeps its default (the values above). An unknown section or key, a bad number, a zero time or a malformed line stops spider at startup with an error naming the line or the key, so a typo never runs silently with a value nobody meant.
  
 ## How it works
  
@@ -95,18 +139,18 @@ Each capture source runs on its own thread and calls `Engine::process()` directl
 - [x] libpcap capture of mirrored LAN traffic
 - [x] Unified packet struct and parser
 - [x] `Detector` interface
-**Sprint 2: first defense on each side** (in progress)
+**Sprint 2: first defense on each side** (done)
 - [x] Sliding-window packet counter and state cleanup
 - [x] Engine with detector registration
 - [x] ICMP flood detection + attack script
-- [ ] Logger
-- [ ] ARP parsing and IP to MAC table
-- [ ] Raw socket responses
-- [ ] ARP spoofing detection with corrective ARP
-**Sprint 3: floods and DHCP**
+- [x] Logger
+- [x] ARP parsing and IP to MAC table
+- [x] Raw socket responses
+- [x] ARP spoofing detection with corrective ARP
+**Sprint 3: floods and DHCP** (in progress)
 - [ ] TCP, UDP and DHCP  parsing
-- [ ] Config file for thresholds, windows and interfaces
-- [ ] Logger on its own thread
+- [x] Config file for thresholds, windows and interfaces
+- [x] Logger on its own thread
 - [ ] SYN flood, UDP flood, DHCP starvation
 **Sprint 4: scans, DNS, TCP state**
 - [ ] Port scan, DNS spoofing

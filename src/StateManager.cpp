@@ -22,6 +22,11 @@ std::unordered_map<uint32_t, ArpEntry>& StateManager::arpTable()
     return _arpTable;
 }
 
+std::mutex& StateManager::arpMutex()
+{
+    return _arpMutex;
+}
+
 void StateManager::startCleanup()
 {
     std::lock_guard<std::mutex> lock(_mutex);

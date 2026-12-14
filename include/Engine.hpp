@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "Config.hpp"
 #include "Detector.hpp"
 #include "Packet.hpp"
 #include "PacketSender.hpp"
@@ -17,7 +18,7 @@ class Logger;
 class Engine
 {
 public:
-    Engine(Logger& logger, const std::string& lanIface, uint32_t routerIp);   // routerIp in network order
+    Engine(Logger& logger, const Config& config);
     ~Engine();
 
     Engine(const Engine&) = delete;

@@ -21,7 +21,8 @@ static std::string ipToString(uint32_t ip)
     return buf;
 }
 
-ArpSpoofingDetector::ArpSpoofingDetector(std::unordered_map<uint32_t, ArpEntry>& table, PacketSender& sender, Responder& responder, Logger& logger) : _table(table), _sender(sender), _responder(responder), _logger(logger){
+ArpSpoofingDetector::ArpSpoofingDetector(std::unordered_map<uint32_t, ArpEntry>& table, std::mutex& tableMutex, PacketSender& sender, Responder& responder, Logger& logger, const ArpSpoofingConfig& config) : _table(table), _tableMutex(tableMutex), _sender(sender), _responder(responder), _logger(logger), _config(config){
+    std::lock_guard<std::mutex> lock(_tableMutex);
     // the router's pair comes from its own interface, so it is trusted without a probe
     ArpEntry& router = _table[_sender.routerIp()];
     router.status = ArpStatus::Trusted;
@@ -64,6 +65,8 @@ bool ArpSpoofingDetector::inspect(const Packet& packet)
     2. The attacker answers the probe: in this case we get a conflict at best, we can't know which answer is the legitimate one
        and we don't have a mac to send a correct arp reply to.
     */
+    // today only the pcap thread gets here (nfqueue never sees arp), the lock keeps it safe if that changes
+    std::lock_guard<std::mutex> lock(_tableMutex);
     auto now = std::chrono::steady_clock::now();
     decideExpired(now);   // only inspect reads the table, so settling here is always in time
 
@@ -88,7 +91,7 @@ bool ArpSpoofingDetector::inspect(const Packet& packet)
         // the claim itself is not counted, only what arrives during the probe window
         ArpEntry& entry = _table[senderIp];
         entry.status = ArpStatus::Pending;
-        entry.deadline = now + std::chrono::seconds(1);
+        entry.deadline = now + _config.probeTimeout;
         _sender.sendArpRequest(senderIp);
         return false;
     }
@@ -130,7 +133,7 @@ bool ArpSpoofingDetector::inspect(const Packet& packet)
         return false;
     }
 
-    if (now - entry.lastAlert >= std::chrono::seconds(5))
+    if (now - entry.lastAlert >= _config.alertCooldown)
     {
         entry.lastAlert = now;
         _logger.log("ALERT arp spoofing ip=" + ipToString(senderIp) +
@@ -142,7 +145,7 @@ bool ArpSpoofingDetector::inspect(const Packet& packet)
     // limit corrections to one per second per ip, so a flood of lies doesnt become a flood of corrections
     if (now >= entry.nextCorrection)
     {
-        entry.nextCorrection = now + std::chrono::seconds(1);
+        entry.nextCorrection = now + _config.correctionInterval;
         _responder.correctArp(senderIp, entry.mac.data());
     }
 
