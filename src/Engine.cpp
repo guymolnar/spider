@@ -18,7 +18,7 @@ Engine::Engine(Logger& logger, const Config& config): _sender(config.general.lan
     }
     if (config.arpSpoofing.enabled)
     {
-        _detectors.push_back(std::make_unique<ArpSpoofingDetector>(_state.arpTable(), _sender, _responder, logger, config.arpSpoofing));
+        _detectors.push_back(std::make_unique<ArpSpoofingDetector>(_state.arpTable(), _state.arpMutex(), _sender, _responder, logger, config.arpSpoofing));
         logger.log("engine: arp spoofing on");
     }
     _state.startCleanup();
