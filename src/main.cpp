@@ -1,7 +1,7 @@
 #include "PcapCapture.hpp"
 #include "NfqCapture.hpp"
 #include "Engine.hpp"
-#include <arpa/inet.h>
+#include "ConfigLoader.hpp"
 #include <iostream>
 #include <stdexcept>
 #include <thread>
@@ -11,19 +11,21 @@ int main(int argc, char* argv[])
 {
     if(argc != 2)
     {
-        std::cerr << "Usage: " << argv[0] << " <interface>\n";
+        std::cerr << "Usage: " << argv[0] << " <config-file>\n";
         return 1;
     }
     try
     {
-        Logger logger("/var/log/spider.log");
-        // router ip is fixed until the config file exists
-        Engine engine(logger, argv[1], inet_addr("10.0.1.254"));
+        // a bad config stops spider here, before anything starts
+        Config config = ConfigLoader::load(argv[1]);
 
-        NfqCapture nfq(0, engine, logger);
-        PcapCapture pcap(std::string(argv[1]), engine, logger);
+        Logger logger(config.general.logFile);
+        Engine engine(logger, config);
 
-        logger.log(std::string("spider started on ") + argv[1]);
+        NfqCapture nfq(config.general.queueNum, engine, logger);
+        PcapCapture pcap(config.general.lanInterface, engine, logger);
+
+        logger.log("spider started on " + config.general.lanInterface + " with config " + argv[1]);
 
         std::thread nfqThread(&NfqCapture::run, &nfq);
         std::thread pcapThread(&PcapCapture::run, &pcap);
