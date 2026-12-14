@@ -6,11 +6,12 @@
 #include <unordered_map>
 #include "PacketSender.hpp"
 #include "Responder.hpp"
+#include "Config.hpp"
 
 class ArpSpoofingDetector : public Detector
 {
 public:
-    ArpSpoofingDetector(std::unordered_map<uint32_t, ArpEntry>& table, PacketSender& sender, Responder& responder, Logger& logger);
+    ArpSpoofingDetector(std::unordered_map<uint32_t, ArpEntry>& table, PacketSender& sender, Responder& responder, Logger& logger, const ArpSpoofingConfig& config);
     bool inspect(const Packet& packet) override;
     bool wants(const Packet& packet) const override;
 private:
