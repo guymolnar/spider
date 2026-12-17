@@ -20,13 +20,6 @@ struct GeneralConfig
     uint16_t queueNum = 0;
 };
 
-struct IcmpFloodConfig
-{
-    bool enabled = true;
-    uint32_t threshold = 100;                      // echo requests per source per window
-    std::chrono::milliseconds window{1000};
-};
-
 struct ArpSpoofingConfig
 {
     bool enabled = true;
@@ -35,9 +28,25 @@ struct ArpSpoofingConfig
     std::chrono::milliseconds correctionInterval{1000};  // at most one corrective arp per ip in this time
 };
 
+struct IcmpFloodConfig
+{
+    bool enabled = true;
+    uint32_t threshold = 100;                      // echo requests per source per window
+    std::chrono::milliseconds window{1000};
+};
+
+struct SynFloodConfig
+{
+    bool enabled = true;
+    uint32_t threshold = 100;                      // echo requests per source per window
+    std::chrono::milliseconds window{1000};
+};
+
+
 struct Config
 {
     GeneralConfig general;
-    IcmpFloodConfig icmpFlood;
     ArpSpoofingConfig arpSpoofing;
+    IcmpFloodConfig icmpFlood;
+    SynFloodConfig synFlood;
 };
