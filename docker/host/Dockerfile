@@ -6,5 +6,6 @@ RUN apt-get update \
         iproute2 \
         iputils-ping \
         tcpdump \
+        isc-dhcp-client \
         python3-scapy \
     && rm -rf /var/lib/apt/lists/*
