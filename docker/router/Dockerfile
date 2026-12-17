@@ -10,5 +10,6 @@ RUN apt-get update \
         cmake \
         pkg-config \
         libnetfilter-queue-dev \
+        dnsmasq \
         libpcap-dev \
     && rm -rf /var/lib/apt/lists/*
