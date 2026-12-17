@@ -1,6 +1,7 @@
 #include "Engine.hpp"
 #include "ArpSpoofingDetector.hpp"
 #include "IcmpFloodDetector.hpp"
+#include "SynFloodDetector.hpp"
 #include "Logger.hpp"
 #include "Parser.hpp"
 
@@ -10,16 +11,22 @@
 Engine::Engine(Logger& logger, const Config& config): _sender(config.general.lanInterface, config.general.routerIp), _responder(_sender, config.general.lanInterface, logger)
 {
     // a detector that is off in the config is never registered, so it costs nothing per packet
+    if (config.arpSpoofing.enabled)
+    {
+        _detectors.push_back(std::make_unique<ArpSpoofingDetector>(_state.arpTable(), _state.arpMutex(), _sender, _responder, logger, config.arpSpoofing));
+        logger.log("engine: arp spoofing on");
+    }
     if (config.icmpFlood.enabled)
     {
         _detectors.push_back(std::make_unique<IcmpFloodDetector>(_state.makeCounter(config.icmpFlood.window), config.icmpFlood.threshold, logger));
         logger.log("engine: icmp flood on, threshold=" + std::to_string(config.icmpFlood.threshold) +
                    " per " + std::to_string(config.icmpFlood.window.count()) + " ms");
     }
-    if (config.arpSpoofing.enabled)
+    if (config.synFlood.enabled)
     {
-        _detectors.push_back(std::make_unique<ArpSpoofingDetector>(_state.arpTable(), _state.arpMutex(), _sender, _responder, logger, config.arpSpoofing));
-        logger.log("engine: arp spoofing on");
+        _detectors.push_back(std::make_unique<SynFloodDetector>(_state.makeCounter(config.synFlood.window), config.synFlood.threshold, logger));
+        logger.log("engine: syn flood on, threshold=" + std::to_string(config.synFlood.threshold) +
+                   " per " + std::to_string(config.synFlood.window.count()) + " ms");
     }
     _state.startCleanup();
 }
