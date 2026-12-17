@@ -28,6 +28,10 @@ Config ConfigLoader::load(const std::string& path)
         {
             loadIcmpFlood(section, config.icmpFlood);
         }
+        else if (name == "syn_flood")
+        {
+            loadSynFlood(section, config.synFlood);
+        }
         else
         {
             throw std::runtime_error("config: unknown section [" + name + "]");
