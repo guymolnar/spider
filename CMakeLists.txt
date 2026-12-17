@@ -25,6 +25,7 @@ add_executable(spider
     src/ArpSpoofingDetector.cpp
     src/ConfigParser.cpp
     src/ConfigLoader.cpp
+    src/SynFloodDetector.cpp
 )
 
 target_include_directories(spider PRIVATE include)
