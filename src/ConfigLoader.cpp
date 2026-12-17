@@ -20,13 +20,13 @@ Config ConfigLoader::load(const std::string& path)
         {
             loadGeneral(section, config.general);
         }
-        else if (name == "icmp_flood")
-        {
-            loadIcmpFlood(section, config.icmpFlood);
-        }
         else if (name == "arp_spoofing")
         {
             loadArpSpoofing(section, config.arpSpoofing);
+        }
+        else if (name == "icmp_flood")
+        {
+            loadIcmpFlood(section, config.icmpFlood);
         }
         else
         {
@@ -64,30 +64,6 @@ void ConfigLoader::loadGeneral(const RawSection& section, GeneralConfig& out)
     }
 }
 
-void ConfigLoader::loadIcmpFlood(const RawSection& section, IcmpFloodConfig& out)
-{
-    for (const auto& [key, value] : section.keys)
-    {
-        std::string where = "config [icmp_flood] " + key + ": ";
-        if (key == "enabled")
-        {
-            out.enabled = toBool(where, value.text);
-        }
-        else if (key == "threshold")
-        {
-            out.threshold = toUint(where, value.text, 1, UINT32_MAX);   // 0 would flag every ping
-        }
-        else if (key == "window_ms")
-        {
-            out.window = toMs(where, value.text);
-        }
-        else
-        {
-            throw std::runtime_error(where + "unknown key");
-        }
-    }
-}
-
 void ConfigLoader::loadArpSpoofing(const RawSection& section, ArpSpoofingConfig& out)
 {
     for (const auto& [key, value] : section.keys)
@@ -115,6 +91,55 @@ void ConfigLoader::loadArpSpoofing(const RawSection& section, ArpSpoofingConfig&
         }
     }
 }
+
+void ConfigLoader::loadIcmpFlood(const RawSection& section, IcmpFloodConfig& out)
+{
+    for (const auto& [key, value] : section.keys)
+    {
+        std::string where = "config [icmp_flood] " + key + ": ";
+        if (key == "enabled")
+        {
+            out.enabled = toBool(where, value.text);
+        }
+        else if (key == "threshold")
+        {
+            out.threshold = toUint(where, value.text, 1, UINT32_MAX);   // 0 would flag every ping
+        }
+        else if (key == "window_ms")
+        {
+            out.window = toMs(where, value.text);
+        }
+        else
+        {
+            throw std::runtime_error(where + "unknown key");
+        }
+    }
+}
+
+void ConfigLoader::loadSynFlood(const RawSection& section, SynFloodConfig& out)
+{
+    for (const auto& [key, value] : section.keys)
+    {
+        std::string where = "config [syn_flood] " + key + ": ";
+        if (key == "enabled")
+        {
+            out.enabled = toBool(where, value.text);
+        }
+        else if (key == "threshold")
+        {
+            out.threshold = toUint(where, value.text, 1, UINT32_MAX);   // 0 would flag every ping
+        }
+        else if (key == "window_ms")
+        {
+            out.window = toMs(where, value.text);
+        }
+        else
+        {
+            throw std::runtime_error(where + "unknown key");
+        }
+    }
+}
+
 
 bool ConfigLoader::toBool(const std::string& where, const std::string& text)
 {
