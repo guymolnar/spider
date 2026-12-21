@@ -42,6 +42,12 @@ struct SynFloodConfig
     std::chrono::milliseconds window{1000};
 };
 
+struct UdpFloodConfig
+{
+    bool enabled = true;
+    uint32_t threshold = 100;                      // packets per source per window
+    std::chrono::milliseconds window{1000};
+};
 
 struct Config
 {
@@ -49,4 +55,5 @@ struct Config
     ArpSpoofingConfig arpSpoofing;
     IcmpFloodConfig icmpFlood;
     SynFloodConfig synFlood;
+    UdpFloodConfig udpFlood;   
 };

@@ -32,6 +32,10 @@ Config ConfigLoader::load(const std::string& path)
         {
             loadSynFlood(section, config.synFlood);
         }
+        else if (name == "udp_flood")
+        {
+            loadUdpFlood(section, config.udpFlood);
+        }
         else
         {
             throw std::runtime_error("config: unknown section [" + name + "]");
@@ -132,6 +136,30 @@ void ConfigLoader::loadSynFlood(const RawSection& section, SynFloodConfig& out)
         else if (key == "threshold")
         {
             out.threshold = toUint(where, value.text, 1, UINT32_MAX);   // 0 would flag every ping
+        }
+        else if (key == "window_ms")
+        {
+            out.window = toMs(where, value.text);
+        }
+        else
+        {
+            throw std::runtime_error(where + "unknown key");
+        }
+    }
+}
+
+void ConfigLoader::loadUdpFlood(const RawSection& section, UdpFloodConfig& out)
+{
+    for (const auto& [key, value] : section.keys)
+    {
+        std::string where = "config [udp_flood] " + key + ": ";
+        if (key == "enabled")
+        {
+            out.enabled = toBool(where, value.text);
+        }
+        else if (key == "threshold")
+        {
+            out.threshold = toUint(where, value.text, 1, UINT32_MAX);
         }
         else if (key == "window_ms")
         {
