@@ -2,6 +2,7 @@
 #include "ArpSpoofingDetector.hpp"
 #include "IcmpFloodDetector.hpp"
 #include "SynFloodDetector.hpp"
+#include "UdpFloodDetector.hpp"
 #include "Logger.hpp"
 #include "Parser.hpp"
 
@@ -27,6 +28,12 @@ Engine::Engine(Logger& logger, const Config& config): _sender(config.general.lan
         _detectors.push_back(std::make_unique<SynFloodDetector>(_state.makeCounter(config.synFlood.window), config.synFlood.threshold, logger));
         logger.log("engine: syn flood on, threshold=" + std::to_string(config.synFlood.threshold) +
                    " per " + std::to_string(config.synFlood.window.count()) + " ms");
+    }
+    if (config.udpFlood.enabled)
+    {
+        _detectors.push_back(std::make_unique<UdpFloodDetector>(_state.makeCounter(config.udpFlood.window), config.udpFlood.threshold, logger));
+        logger.log("engine: udp flood on, threshold=" + std::to_string(config.udpFlood.threshold) +
+                   " per " + std::to_string(config.udpFlood.window.count()) + " ms");
     }
     _state.startCleanup();
 }

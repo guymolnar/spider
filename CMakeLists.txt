@@ -26,6 +26,7 @@ add_executable(spider
     src/ConfigParser.cpp
     src/ConfigLoader.cpp
     src/SynFloodDetector.cpp
+    src/UdpFloodDetector.cpp
 )
 
 target_include_directories(spider PRIVATE include)
