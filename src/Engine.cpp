@@ -38,9 +38,9 @@ Engine::Engine(Logger& logger, const Config& config): _sender(config.general.lan
     }
     if(config.dhcpStarvation.enabled)
     {
-        _detectors.push_back(std::make_unique<DhcpStarvationDetector>(_state.makeCounter(config.dhcpStarvation.window), config.dhcpStarvation.threshold, logger));
+        _detectors.push_back(std::make_unique<DhcpStarvationDetector>(config.dhcpStarvation.threshold, config.dhcpStarvation.window, config.dhcpStarvation.alertCooldown, logger));
         logger.log("engine: dhcp starvation on, threshold=" + std::to_string(config.dhcpStarvation.threshold) +
-                   " per " + std::to_string(config.dhcpStarvation.window.count()) + " ms");
+                   " distinct macs per " + std::to_string(config.dhcpStarvation.window.count()) + " ms");
     }
     _state.startCleanup();
 }

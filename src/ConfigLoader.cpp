@@ -194,6 +194,10 @@ void ConfigLoader::loadDhcpStarvation(const RawSection& section, DhcpStarvationC
         {
             out.window = toMs(where, value.text);
         }
+        else if (key == "alert_cooldown_ms")
+        {
+            out.alertCooldown = toMs(where, value.text);
+        }
         else
         {
             throw std::runtime_error(where + "unknown key");

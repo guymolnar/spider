@@ -52,8 +52,9 @@ struct UdpFloodConfig
 struct DhcpStarvationConfig
 {
     bool enabled = true;
-    uint32_t threshold = 100;                      // DHCP discovers per window, from all clients together
-    std::chrono::milliseconds window{1000};
+    uint32_t threshold = 40;                        // distinct client MACs per window before it is a flood
+    std::chrono::milliseconds window{30000};        // how long a client MAC counts toward the total
+    std::chrono::milliseconds alertCooldown{5000};  // at most one alert in this time
 };
 
 struct Config
