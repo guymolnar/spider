@@ -3,6 +3,7 @@
 #include "IcmpFloodDetector.hpp"
 #include "SynFloodDetector.hpp"
 #include "UdpFloodDetector.hpp"
+#include "DhcpStarvationDetector.hpp"
 #include "Logger.hpp"
 #include "Parser.hpp"
 
@@ -34,6 +35,12 @@ Engine::Engine(Logger& logger, const Config& config): _sender(config.general.lan
         _detectors.push_back(std::make_unique<UdpFloodDetector>(_state.makeCounter(config.udpFlood.window), config.udpFlood.threshold, logger));
         logger.log("engine: udp flood on, threshold=" + std::to_string(config.udpFlood.threshold) +
                    " per " + std::to_string(config.udpFlood.window.count()) + " ms");
+    }
+    if(config.dhcpStarvation.enabled)
+    {
+        _detectors.push_back(std::make_unique<DhcpStarvationDetector>(_state.makeCounter(config.dhcpStarvation.window), config.dhcpStarvation.threshold, logger));
+        logger.log("engine: dhcp starvation on, threshold=" + std::to_string(config.dhcpStarvation.threshold) +
+                   " per " + std::to_string(config.dhcpStarvation.window.count()) + " ms");
     }
     _state.startCleanup();
 }
