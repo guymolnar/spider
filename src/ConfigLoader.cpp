@@ -198,6 +198,14 @@ void ConfigLoader::loadDhcpStarvation(const RawSection& section, DhcpStarvationC
         {
             out.alertCooldown = toMs(where, value.text);
         }
+        else if (key == "rate")
+        {
+            out.rate = toUint(where, value.text, 1, UINT32_MAX);
+        }
+        else if (key == "burst")
+        {
+            out.burst = toUint(where, value.text, 1, UINT32_MAX);
+        }
         else
         {
             throw std::runtime_error(where + "unknown key");
