@@ -1,5 +1,5 @@
 import random
-
+import time
 from scapy.all import BOOTP, DHCP, Ether, IP, UDP, sendp
 
 iface = "eth0"
