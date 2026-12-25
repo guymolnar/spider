@@ -13,5 +13,5 @@ DhcpStarvationDetector::DhcpStarvationDetector(uint32_t threshold, Logger& logge
 
 bool DhcpStarvationDetector::wants(const Packet& packet) const
 {
-    return packet.dhcp && packet.dhcp->op == 53; // DHCP DISCOVER
+    return packet.dhcp && packet.dhcpMsgType == 1; // DHCPDISCOVER
 }

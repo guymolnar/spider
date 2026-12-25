@@ -179,5 +179,43 @@ bool Parser::parseDhcp(Packet& p, const uint8_t* data, size_t len)
     p.dhcp = dhcph;
     p.payload = data + sizeof(dhcp);   // options start right after the cookie
     p.payloadLen = len - sizeof(dhcp);
+
+    // walk the options looking for 53 (DISCOVER)
+    const uint8_t* opts = p.payload;
+    size_t pLen = p.payloadLen;
+    size_t i = 0;
+
+    while (i < pLen)
+    {
+        uint8_t type = opts[i];
+
+        if (type == 0)                  // padding, 1 byte
+        {
+            i++;
+            continue;
+        }
+        if (type == 255)                // end of options
+        {
+            break;
+        }
+        if (i + 1 >= pLen)               // no room for the length byte
+        {
+            break;
+        }
+
+        uint8_t optLen = opts[i + 1];
+        if (i + 2 + optLen > pLen)       // value runs past the end
+        {
+            break;
+        }
+
+        if (type == 53 && optLen >= 1)  // message type
+        {
+            p.dhcpMsgType = opts[i + 2];
+            break;
+        }
+
+        i += 2 + optLen;                // jump to the next entry
+    }
     return true;
 }

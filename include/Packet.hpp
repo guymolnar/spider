@@ -23,8 +23,8 @@ struct Packet{
     const tcphdr* tcp = nullptr;
     const udphdr* udp = nullptr;
     const icmphdr* icmp = nullptr;
-    const dhcp* dhcp = nullptr;
-
+    const struct dhcp* dhcp = nullptr;
+    uint8_t dhcpMsgType = 0;
 
     const uint8_t* payload = nullptr;
     size_t payloadLen = 0;
