@@ -30,6 +30,7 @@ PcapCapture::PcapCapture(const std::string& iface, Engine& engine, Logger& logge
     pcap_set_snaplen(_handle, 65535);
     pcap_set_promisc(_handle, 1);
     pcap_set_immediate_mode(_handle, 1);
+    pcap_set_timeout(_handle, 200);
     if (pcap_activate(_handle) < 0)
     {
         std::string why = pcap_geterr(_handle);
@@ -66,10 +67,16 @@ PcapCapture::~PcapCapture()
 
 void PcapCapture::run()
 {
-    if (pcap_loop(_handle, -1, onPacket, reinterpret_cast<u_char*>(&_engine)) == -1)
+    while (!g_stop)
     {
-        _logger.log(std::string("pcap: pcap_loop failed: ") + pcap_geterr(_handle));
+        int n = pcap_dispatch(_handle, -1, onPacket, reinterpret_cast<u_char*>(&_engine));
+        if (n == -1)
+        {
+            _logger.log(std::string("pcap: dispatch failed: ") + pcap_geterr(_handle));
+            break;
+        }
     }
+    _logger.log("pcap: capture stopped");
 }
 
 std::string PcapCapture::readMac(const std::string& iface)
