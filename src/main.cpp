@@ -6,6 +6,11 @@
 #include <stdexcept>
 #include <thread>
 #include "Logger.hpp"
+#include <csignal>
+#include <atomic>
+std::atomic<bool> g_stop{false};
+
+static void onSignal(int) { g_stop = true; } 
 
 int main(int argc, char* argv[])
 {
@@ -26,7 +31,10 @@ int main(int argc, char* argv[])
         PcapCapture pcap(config.general.lanInterface, engine, logger);
 
         logger.log("spider started on " + config.general.lanInterface + " with config " + argv[1]);
-
+        struct sigaction sa{};
+        sa.sa_handler = onSignal;
+        sigaction(SIGINT,  &sa, nullptr);
+        sigaction(SIGTERM, &sa, nullptr);
         std::thread nfqThread(&NfqCapture::run, &nfq);
         std::thread pcapThread(&PcapCapture::run, &pcap);
 
