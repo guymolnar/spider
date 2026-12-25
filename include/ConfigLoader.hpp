@@ -19,6 +19,7 @@ private:
     static void loadSynFlood(const RawSection& section, SynFloodConfig& out);
     // each one turns the text of one value into its type, or throws with where it failed
     static void loadUdpFlood(const RawSection& section, UdpFloodConfig& out);
+    static void loadDhcpStarvation(const RawSection& section, DhcpStarvationConfig& out);
     static bool toBool(const std::string& where, const std::string& text);
     static uint32_t toUint(const std::string& where, const std::string& text, uint32_t min, uint32_t max);
     static std::chrono::milliseconds toMs(const std::string& where, const std::string& text);

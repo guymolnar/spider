@@ -49,11 +49,19 @@ struct UdpFloodConfig
     std::chrono::milliseconds window{1000};
 };
 
+struct DhcpStarvationConfig
+{
+    bool enabled = true;
+    uint32_t threshold = 100;                      // DHCP discovers per window, from all clients together
+    std::chrono::milliseconds window{1000};
+};
+
 struct Config
 {
     GeneralConfig general;
     ArpSpoofingConfig arpSpoofing;
     IcmpFloodConfig icmpFlood;
     SynFloodConfig synFlood;
-    UdpFloodConfig udpFlood;   
+    UdpFloodConfig udpFlood;
+    DhcpStarvationConfig dhcpStarvation;
 };
