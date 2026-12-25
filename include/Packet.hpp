@@ -20,10 +20,11 @@ struct Packet{
     const ether_header* eth = nullptr;
     const ether_arp* arp = nullptr;
     const ip* ip4 = nullptr;
-    const dhcp* dhcp = nullptr;
     const tcphdr* tcp = nullptr;
     const udphdr* udp = nullptr;
     const icmphdr* icmp = nullptr;
+    const dhcp* dhcp = nullptr;
+
 
     const uint8_t* payload = nullptr;
     size_t payloadLen = 0;
