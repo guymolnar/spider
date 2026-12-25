@@ -36,6 +36,10 @@ Config ConfigLoader::load(const std::string& path)
         {
             loadUdpFlood(section, config.udpFlood);
         }
+        else if (name == "dhcp_starvation")
+        {
+            loadDhcpStarvation(section, config.dhcpStarvation);
+        }
         else
         {
             throw std::runtime_error("config: unknown section [" + name + "]");
@@ -172,6 +176,42 @@ void ConfigLoader::loadUdpFlood(const RawSection& section, UdpFloodConfig& out)
     }
 }
 
+
+void ConfigLoader::loadDhcpStarvation(const RawSection& section, DhcpStarvationConfig& out)
+{
+    for (const auto& [key, value] : section.keys)
+    {
+        std::string where = "config [dhcp_starvation] " + key + ": ";
+        if (key == "enabled")
+        {
+            out.enabled = toBool(where, value.text);
+        }
+        else if (key == "threshold")
+        {
+            out.threshold = toUint(where, value.text, 1, UINT32_MAX);
+        }
+        else if (key == "window_ms")
+        {
+            out.window = toMs(where, value.text);
+        }
+        else if (key == "alert_cooldown_ms")
+        {
+            out.alertCooldown = toMs(where, value.text);
+        }
+        else if (key == "rate")
+        {
+            out.rate = toUint(where, value.text, 1, UINT32_MAX);
+        }
+        else if (key == "burst")
+        {
+            out.burst = toUint(where, value.text, 1, UINT32_MAX);
+        }
+        else
+        {
+            throw std::runtime_error(where + "unknown key");
+        }
+    }
+}
 
 bool ConfigLoader::toBool(const std::string& where, const std::string& text)
 {

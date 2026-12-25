@@ -49,11 +49,23 @@ struct UdpFloodConfig
     std::chrono::milliseconds window{1000};
 };
 
+struct DhcpStarvationConfig
+{
+    bool enabled = true;
+    uint32_t threshold = 40;                        // distinct client MACs per window before it is a flood
+    std::chrono::milliseconds window{30000};        // how long a client MAC counts toward the total
+    std::chrono::milliseconds alertCooldown{5000};  // at most one alert in this time
+    uint32_t rate = 3;                              // new clients per second admitted while under attack
+    uint32_t burst = 5;                             // new clients allowed at once before throttling kicks in
+    
+};
+
 struct Config
 {
     GeneralConfig general;
     ArpSpoofingConfig arpSpoofing;
     IcmpFloodConfig icmpFlood;
     SynFloodConfig synFlood;
-    UdpFloodConfig udpFlood;   
+    UdpFloodConfig udpFlood;
+    DhcpStarvationConfig dhcpStarvation;
 };

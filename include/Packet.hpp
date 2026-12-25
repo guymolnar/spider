@@ -7,6 +7,7 @@
 #include <netinet/ip_icmp.h>
 #include <netinet/tcp.h>
 #include <netinet/udp.h>
+#include "DhcpHeader.hpp"
 
 enum class Source 
 { 
@@ -22,6 +23,8 @@ struct Packet{
     const tcphdr* tcp = nullptr;
     const udphdr* udp = nullptr;
     const icmphdr* icmp = nullptr;
+    const struct dhcp* dhcp = nullptr;
+    uint8_t dhcpMsgType = 0;
 
     const uint8_t* payload = nullptr;
     size_t payloadLen = 0;

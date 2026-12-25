@@ -1,6 +1,6 @@
 #pragma once
 #include "Packet.hpp"
-#include <arpa/inet.h>
+
 class Parser
 {
 public:
@@ -12,4 +12,6 @@ private:
     static bool parseTcp(Packet& p, const uint8_t* data, size_t len);
     static bool parseUdp(Packet& p, const uint8_t* data, size_t len);
     static bool parseIcmp(Packet& p, const uint8_t* data, size_t len);
+    static bool parseDhcp(Packet& p, const uint8_t* data, size_t len);
+
 };
