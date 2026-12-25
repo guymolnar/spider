@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <fstream>
 
+#include <atomic>
+extern std::atomic<bool> g_stop;
 
 static void onPacket(u_char* user, const pcap_pkthdr* header, const u_char* bytes)
 {
