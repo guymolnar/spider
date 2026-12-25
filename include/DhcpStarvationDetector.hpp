@@ -10,12 +10,13 @@ class Logger;
 class DhcpStarvationDetector : public Detector
 {
 public:
-    DhcpStarvationDetector(uint32_t threshold, Logger& logger);
+    DhcpStarvationDetector(PacketCounter& counter, uint32_t threshold, Logger& logger);
 
     bool inspect(const Packet& packet) override;
     bool wants(const Packet& packet) const override;
 
 private:
+    PacketCounter& _counter;  
     uint32_t _threshold;
     Logger& _logger;
 };

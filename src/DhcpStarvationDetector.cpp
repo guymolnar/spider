@@ -6,8 +6,8 @@
 #include <chrono>
 #include <string>
 
-DhcpStarvationDetector::DhcpStarvationDetector(uint32_t threshold, Logger& logger)
-    : _threshold(threshold), _logger(logger)
+DhcpStarvationDetector::DhcpStarvationDetector(PacketCounter& counter, uint32_t threshold, Logger& logger)
+    : _counter(counter), _threshold(threshold), _logger(logger)
 {
 }
 
