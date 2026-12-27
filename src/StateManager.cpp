@@ -74,5 +74,9 @@ void StateManager::cleanupLoop()
         {
             counter->clearIdle(now);
         }
+        for (auto& tracker : _portTrackers)
+        {
+            tracker->clearIdle(now);
+        }
     }
 }
