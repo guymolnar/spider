@@ -45,3 +45,35 @@ uint32_t PortTracker::distinctPorts(uint32_t srcIp, std::chrono::steady_clock::t
     }
     return count;
 }
+
+void PortTracker::clearIdle(std::chrono::steady_clock::time_point now)
+{
+    std::lock_guard<std::mutex> lock(_mutex);
+
+    for (auto source = _sources.begin(); source != _sources.end();)
+    {
+        PortMap& ports = source->second;
+
+        // an active source can also hold old ports, so expire port by port
+        for (auto port = ports.begin(); port != ports.end();)
+        {
+            if (now - port->second >= _window)
+            {
+                port = ports.erase(port);   // erase returns the next iterator
+            }
+            else
+            {
+                ++port;
+            }
+        }
+
+        if (ports.empty())
+        {
+            source = _sources.erase(source);
+        }
+        else
+        {
+            ++source;
+        }
+    }
+}
