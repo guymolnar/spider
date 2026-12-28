@@ -17,6 +17,13 @@ PacketCounter& StateManager::makeCounter(std::chrono::steady_clock::duration win
     return *_counters.back();
 }
 
+PortTracker& StateManager::makePortTracker(std::chrono::steady_clock::duration window)
+{
+    std::lock_guard<std::mutex> lock(_mutex);
+    _portTrackers.push_back(std::make_unique<PortTracker>(window));
+    return *_portTrackers.back();
+}
+
 std::unordered_map<uint32_t, ArpEntry>& StateManager::arpTable()
 {
     return _arpTable;
@@ -66,6 +73,10 @@ void StateManager::cleanupLoop()
         for (auto& counter : _counters)
         {
             counter->clearIdle(now);
+        }
+        for (auto& tracker : _portTrackers)
+        {
+            tracker->clearIdle(now);
         }
     }
 }

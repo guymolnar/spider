@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "PacketCounter.hpp"
+#include "PortTracker.hpp"
 
 enum class ArpStatus
 {
@@ -39,6 +40,7 @@ public:
     StateManager& operator=(const StateManager&) = delete;
 
     PacketCounter& makeCounter(std::chrono::steady_clock::duration window);
+    PortTracker& makePortTracker(std::chrono::steady_clock::duration window);
     std::unordered_map<uint32_t, ArpEntry>& arpTable();
     std::mutex& arpMutex();                                  // lock it before touching arpTable()
 
@@ -50,6 +52,7 @@ private:
 
     std::chrono::steady_clock::duration _interval;
     std::vector<std::unique_ptr<PacketCounter>> _counters;   // unique_ptr: counters can't be moved
+    std::vector<std::unique_ptr<PortTracker>> _portTrackers;
     std::unordered_map<uint32_t, ArpEntry> _arpTable;        // ip -> entry
     std::mutex _arpMutex;                                    // guards _arpTable, kept next to it so any future user takes the same lock
     std::thread _cleanupThread;                                 // runs cleanupLoop()
