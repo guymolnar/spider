@@ -6,6 +6,7 @@
 #include "DhcpStarvationDetector.hpp"
 #include "Logger.hpp"
 #include "Parser.hpp"
+#include "PortScanDetector.hpp"
 
 #include <chrono>
 
@@ -43,6 +44,12 @@ Engine::Engine(Logger& logger, const Config& config): _sender(config.general.lan
                    " distinct macs per " + std::to_string(config.dhcpStarvation.window.count()) + " ms" +
                    ", mitigation rate=" + std::to_string(config.dhcpStarvation.rate) +
                    "/s burst=" + std::to_string(config.dhcpStarvation.burst));
+    }
+    if (config.portScan.enabled)
+    {
+        _detectors.push_back(std::make_unique<PortScanDetector>(_state.makePortTracker(config.portScan.window), _state.makeCounter(config.portScan.window), config.portScan.threshold, config.portScan.window, logger));
+        logger.log("engine: port scan on, threshold=" + std::to_string(config.portScan.threshold) +
+                   " per " + std::to_string(config.portScan.window.count()) + " ms");
     }
     _state.startCleanup();
 }
