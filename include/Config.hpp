@@ -60,6 +60,13 @@ struct DhcpStarvationConfig
     
 };
 
+struct PortScanConfig
+{
+    bool enabled = true;
+    uint32_t threshold = 20;                       // scan score per source per window
+    std::chrono::milliseconds window{5000};
+};
+
 struct Config
 {
     GeneralConfig general;
@@ -68,4 +75,5 @@ struct Config
     SynFloodConfig synFlood;
     UdpFloodConfig udpFlood;
     DhcpStarvationConfig dhcpStarvation;
+    PortScanConfig portScan;
 };
