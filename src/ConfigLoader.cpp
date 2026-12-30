@@ -40,6 +40,10 @@ Config ConfigLoader::load(const std::string& path)
         {
             loadDhcpStarvation(section, config.dhcpStarvation);
         }
+        else if (name == "port_scan")
+        {
+            loadPortScan(section, config.portScan);
+        }
         else
         {
             throw std::runtime_error("config: unknown section [" + name + "]");
@@ -205,6 +209,30 @@ void ConfigLoader::loadDhcpStarvation(const RawSection& section, DhcpStarvationC
         else if (key == "burst")
         {
             out.burst = toUint(where, value.text, 1, UINT32_MAX);
+        }
+        else
+        {
+            throw std::runtime_error(where + "unknown key");
+        }
+    }
+}
+
+void ConfigLoader::loadPortScan(const RawSection& section, PortScanConfig& out)
+{
+    for (const auto& [key, value] : section.keys)
+    {
+        std::string where = "config [port_scan] " + key + ": ";
+        if (key == "enabled")
+        {
+            out.enabled = toBool(where, value.text);
+        }
+        else if (key == "threshold")
+        {
+            out.threshold = toUint(where, value.text, 1, UINT32_MAX);
+        }
+        else if (key == "window_ms")
+        {
+            out.window = toMs(where, value.text);
         }
         else
         {
