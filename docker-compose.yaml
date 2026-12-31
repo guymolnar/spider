@@ -51,6 +51,17 @@ services:
       wannet: { ipv4_address: 10.0.2.10 }
     depends_on: [router]
 
+  dns:
+    build: ./docker/dns
+    container_name: dns
+    cap_add: [NET_ADMIN, NET_RAW]
+    volumes:
+      - ./docker/dns/dnsmasq.conf:/etc/dnsmasq.conf:ro
+    command: sh -c "ip route replace default via 10.0.2.254 && dnsmasq -k"
+    networks:
+      wannet: { ipv4_address: 10.0.2.53 }
+    depends_on: [router]
+
 networks:
   lannet:
     driver_opts:
