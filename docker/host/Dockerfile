@@ -8,4 +8,5 @@ RUN apt-get update \
         tcpdump \
         isc-dhcp-client \
         python3-scapy \
+        dnsutils \
     && rm -rf /var/lib/apt/lists/*
