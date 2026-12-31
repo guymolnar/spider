@@ -33,6 +33,15 @@ services:
       lannet: { ipv4_address: 10.0.1.11 }
     depends_on: [router]
 
+  client3:
+    build: ./docker/host
+    container_name: client3
+    cap_add: [NET_ADMIN, NET_RAW]
+    command: sh -c "ip addr flush dev eth0; dhclient -v eth0; sleep infinity"
+    networks:
+      lannet:
+    depends_on: [router]
+
   outside:
     build: ./docker/host
     container_name: outside

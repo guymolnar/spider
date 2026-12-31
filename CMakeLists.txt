@@ -16,6 +16,7 @@ add_executable(spider
     src/PcapCapture.cpp
     src/Parser.cpp
     src/PacketCounter.cpp
+    src/PortTracker.cpp
     src/StateManager.cpp
     src/IcmpFloodDetector.cpp
     src/Engine.cpp
@@ -23,6 +24,12 @@ add_executable(spider
     src/Logger.cpp
     src/PacketSender.cpp
     src/ArpSpoofingDetector.cpp
+    src/ConfigParser.cpp
+    src/ConfigLoader.cpp
+    src/SynFloodDetector.cpp
+    src/UdpFloodDetector.cpp
+    src/DhcpStarvationDetector.cpp
+    src/PortScanDetector.cpp
 )
 
 target_include_directories(spider PRIVATE include)

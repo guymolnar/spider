@@ -13,6 +13,8 @@
 #include "Engine.hpp"
 #include "Logger.hpp"
 
+#include <atomic>
+extern std::atomic<bool> g_stop;
 
 static int onPacket(nfq_q_handle* qh, nfgenmsg*, nfq_data* nfa, void* user)
 {
@@ -96,25 +98,22 @@ NfqCapture::~NfqCapture()
 void NfqCapture::run()
 {
     int fd = nfq_fd(_handle);
-    char buf[65536];
 
-    while (true)
+    struct timeval tv{0, 200000};   // 200 ms
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+    char buf[65536];
+    while (!g_stop)
     {
         int n = recv(fd, buf, sizeof(buf), 0);
-        if (n >= 0)
-        {
-            nfq_handle_packet(_handle, buf, n);
-            continue;
-        }
-        if (errno == ENOBUFS) //checking for overflow
-        {
-            _logger.log("nfq: WARNING netlink receive buffer overflow, some packets were not delivered to spider");
-            continue;
-        }
-        else
-        {
-            _logger.log(std::string("nfq: recv failed, capture stopped: ") + std::strerror(errno));
-            break;
-        }
+        if (n >= 0) { nfq_handle_packet(_handle, buf, n); continue; }
+
+        if (errno == EAGAIN || errno == EWOULDBLOCK) continue; 
+        if (errno == EINTR)   continue;              
+        if (errno == ENOBUFS) { _logger.log("nfq: WARNING netlink receive buffer overflow"); continue; }
+
+        _logger.log(std::string("nfq: recv failed, capture stopped: ") + std::strerror(errno));
+        break;
     }
+    _logger.log("nfq: capture stopped");
 }
