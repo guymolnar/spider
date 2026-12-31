@@ -29,6 +29,7 @@ add_executable(spider
     src/SynFloodDetector.cpp
     src/UdpFloodDetector.cpp
     src/DhcpStarvationDetector.cpp
+    src/PortScanDetector.cpp
 )
 
 target_include_directories(spider PRIVATE include)
