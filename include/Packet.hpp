@@ -8,7 +8,7 @@
 #include <netinet/tcp.h>
 #include <netinet/udp.h>
 #include "DhcpHeader.hpp"
-
+#include "DnsMessage.hpp"
 enum class Source 
 { 
     Inline, 
@@ -25,7 +25,8 @@ struct Packet{
     const icmphdr* icmp = nullptr;
     const struct dhcp* dhcp = nullptr;
     uint8_t dhcpMsgType = 0;
-
+    std::unique_ptr<DnsMessage> dns = nullptr;
+    
     const uint8_t* payload = nullptr;
     size_t payloadLen = 0;
 };
