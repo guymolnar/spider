@@ -1,5 +1,41 @@
 #include "Parser.hpp"
+#include <arpa/nameser.h>
+#include <cctype>
+#include <cstring>
+#include <resolv.h>
+#include <utility>
 
+// reads a 16 bit number and moves pos past it
+static bool read16(const uint8_t*& pos, const uint8_t* end, uint16_t& out)
+{
+    if (end - pos < 2)
+    {
+        return false;
+    }
+    std::memcpy(&out, pos, 2);
+    out = ntohs(out);
+    pos += 2;
+    return true;
+}
+
+// reads a name and moves pos past it, dn_expand follows the compression pointers
+static bool readName(const uint8_t* start, const uint8_t*& pos, const uint8_t* end, std::string& out)
+{
+    char name[NS_MAXDNAME];
+    int used = dn_expand(start, end, pos, name, sizeof(name));
+    if (used < 0)
+    {
+        return false;
+    }
+    pos += used;
+
+    out = name;
+    for (char& c : out)
+    {
+        c = std::tolower(static_cast<unsigned char>(c));
+    }
+    return true;
+}
 
 bool Parser::parse(const uint8_t* data, size_t len, Source source, Packet& out)
 {
@@ -146,6 +182,10 @@ bool Parser::parseUdp(Packet& p, const uint8_t* data, size_t len)
     {
         parseDhcp(p, data, len);
     }
+    if (ntohs(udph->source) == 53 || ntohs(udph->dest) == 53)   // DNS port
+    {
+        parseDns(p, data, len);
+    }
     return true;
 }
 
@@ -217,5 +257,60 @@ bool Parser::parseDhcp(Packet& p, const uint8_t* data, size_t len)
 
         i += 2 + optLen;                // jump to the next entry
     }
+    return true;
+}
+
+bool Parser::parseDns(Packet& p, const uint8_t* data, size_t len)
+{
+    HEADER header;
+    if (len < sizeof(header))
+    {
+        return false;
+    }
+    std::memcpy(&header, data, sizeof(header));
+
+    if (ntohs(header.qdcount) != 1)     // real dns messages carry one question
+    {
+        return false;
+    }
+
+    const uint8_t* pos = data + sizeof(header);
+    const uint8_t* end = data + len;
+
+    DnsMessage msg;
+    msg.id = ntohs(header.id);
+    msg.isResponse = header.qr;
+
+    uint16_t qclass;
+    if (!readName(data, pos, end, msg.name) || !read16(pos, end, msg.type) || !read16(pos, end, qclass))
+    {
+        return false;
+    }
+
+    uint16_t answers = ntohs(header.ancount);
+    for (uint16_t i = 0; i < answers; i++)
+    {
+        std::string name;
+        uint16_t type, rclass, ttlHigh, ttlLow, dataLen;
+        if (!readName(data, pos, end, name) || !read16(pos, end, type) || !read16(pos, end, rclass) ||
+            !read16(pos, end, ttlHigh) || !read16(pos, end, ttlLow) || !read16(pos, end, dataLen))
+        {
+            return false;
+        }
+        if (end - pos < dataLen)
+        {
+            return false;
+        }
+
+        if (type == ns_t_a && rclass == ns_c_in && dataLen == 4)
+        {
+            uint32_t address;
+            std::memcpy(&address, pos, 4);
+            msg.addresses.push_back(address);
+        }
+        pos += dataLen;                 // skips the types we don't need
+    }
+
+    p.dns = std::make_unique<DnsMessage>(std::move(msg));   // only a fully parsed message gets here
     return true;
 }
