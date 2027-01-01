@@ -1,5 +1,41 @@
 #include "Parser.hpp"
+#include <arpa/nameser.h>
+#include <cctype>
+#include <cstring>
+#include <resolv.h>
+#include <utility>
 
+// reads a 16 bit number and moves pos past it
+static bool read16(const uint8_t*& pos, const uint8_t* end, uint16_t& out)
+{
+    if (end - pos < 2)
+    {
+        return false;
+    }
+    std::memcpy(&out, pos, 2);
+    out = ntohs(out);
+    pos += 2;
+    return true;
+}
+
+// reads a name and moves pos past it, dn_expand follows the compression pointers
+static bool readName(const uint8_t* start, const uint8_t*& pos, const uint8_t* end, std::string& out)
+{
+    char name[NS_MAXDNAME];
+    int used = dn_expand(start, end, pos, name, sizeof(name));
+    if (used < 0)
+    {
+        return false;
+    }
+    pos += used;
+
+    out = name;
+    for (char& c : out)
+    {
+        c = std::tolower(static_cast<unsigned char>(c));
+    }
+    return true;
+}
 
 bool Parser::parse(const uint8_t* data, size_t len, Source source, Packet& out)
 {

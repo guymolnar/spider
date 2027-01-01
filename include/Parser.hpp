@@ -13,5 +13,6 @@ private:
     static bool parseUdp(Packet& p, const uint8_t* data, size_t len);
     static bool parseIcmp(Packet& p, const uint8_t* data, size_t len);
     static bool parseDhcp(Packet& p, const uint8_t* data, size_t len);
+    static bool parseDns(Packet& p, const uint8_t* data, size_t len);
 
 };
